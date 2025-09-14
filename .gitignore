@@ -1,0 +1,16 @@
+.mypy_cache
+.pytest_cache
+__pycache__
+data/*
+!data/core_3dml_nodes
+build
+*.egg-info
+.pytest_cache
+.mypy_cache
+__pycache__
+.eggs/
+.scannerwork/
+reports
+.coverage
+.env
+coverage-report.xml

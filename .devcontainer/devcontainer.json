@@ -1,0 +1,42 @@
+{
+    "name": "geo-osint",
+    "context": "..",
+	"dockerFile": "Dockerfile",
+    "customizations": {
+        "vscode": {
+            "extensions": [
+                "ms-python.python",
+                "ms-azuretools.vscode-docker",
+                "seatonjiang.gitmoji-vscode",
+                "streetsidesoftware.code-spell-checker",
+                "eamodio.gitlens",
+                "charliermarsh.ruff",
+                "github.vscode-github-actions",
+                "ms-python.autopep8",
+                "ms-python.mypy-type-checker",
+                "SonarSource.sonarlint-vscode",
+                "GitHub.copilot"
+            ]
+        }
+    },
+    "capAdd": [
+        "SYS_PTRACE"
+    ],
+    "containerEnv": {
+        "DISPLAY": "${localEnv:DISPLAY}"
+    },
+    "mounts": [
+        {
+            "source": "/tmp/.X11-unix/",
+            "target": "/tmp/.X11-unix/",
+            "type": "bind"
+        },
+        {
+            "source": "/root/.cache/pip",
+            "target": "/root/.cache/pip",
+            "type": "bind"
+        }
+    ],
+    "remoteUser": "dock",
+    "postCreateCommand": "playwright install"
+}

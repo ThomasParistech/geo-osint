@@ -1,0 +1,15 @@
+matplotlib==3.9.0
+mypy==1.14.1
+mypy-protobuf==3.4.0
+natsort==8.4.0
+numpy==2.2.1
+opencv-python==4.11.0.86
+overpy==0.7
+pathvalidate==3.2.0
+pytest==8.3.3
+ruff==0.12.8
+shapely==2.0.6
+types-shapely==2.0.0.20241221
+orjson==3.10.7
+folium==0.20.0
+playwright==1.55.0

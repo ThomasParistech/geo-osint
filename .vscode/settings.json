@@ -1,0 +1,26 @@
+{
+    "ruff.organizeImports": true,
+    "python.analysis.typeCheckingMode": "basic",
+    "autopep8.args": [
+        "--max-line-length=119"
+    ],
+    "[python]": {
+        "diffEditor.ignoreTrimWhitespace": false,
+        "gitlens.codeLens.symbolScopes": [
+            "!Module"
+        ],
+        "editor.formatOnType": false,
+        "editor.defaultFormatter": "ms-python.autopep8",
+        "editor.formatOnSave": true
+    },
+    "editor.rulers": [
+        120
+    ],
+    "editor.minimap.enabled": true,
+    "ruff.configuration": ".vscode/ruff.toml",
+    "ruff.nativeServer": "on",
+    "mypy-type-checker.args": [
+        "--config-file",
+        ".vscode/.mypy.ini"
+    ]
+} 
