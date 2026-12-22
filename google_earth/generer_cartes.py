@@ -3,8 +3,11 @@
 
     pip install pillow fonttools
     python generer_cartes.py --csv sommets_france.csv --images images --sortie cartes
+
+Avec --pdf (pip install playwright && playwright install chromium), génère aussi
+cartes_a4.pdf : planches de 12 cartes, à imprimer à 100 % en recto verso, retournement sur le bord long.
 """
-import argparse, base64, csv, io, json, re, unicodedata
+import argparse, base64, csv, io, json, re, tempfile, unicodedata
 from html import escape, unescape
 from itertools import combinations
 from pathlib import Path
@@ -21,7 +24,7 @@ ICI = Path(__file__).resolve().parent
 COLONNES = {
     "nom": "nom", "altitude": "altitude", "latitude": "latitude", "longitude": "longitude",
     "massif": "massif", "region": "massif_parent",
-    "difficile": "difficile",  # 1 = marqueur losange
+    "difficile": "difficile",  # 1 = ruban « difficile »
     "info": "info",  # facultatif : une phrase au verso, sur LIGNES_INFO lignes au plus
     "image": "image",  # facultatif : à défaut, le nom en minuscules sans accents (mont-blanc.jpg)
 }
@@ -29,7 +32,9 @@ COLONNES = {
 FOND, ACCENT, LIEU = "#1d3f8f", "#a9c8ff", "#ffd34d"
 EXTENSIONS = (".jpg", ".jpeg", ".png", ".webp")
 FENETRES = {"recto": (652, 552), "verso": (652, 372)}  # zone photo de chaque face, en px du gabarit
-LARGEUR_TEXTE = 612  # px dans le gabarit (carte = 700 px = 70 mm)
+CARTE, FOND_PERDU = 66, 1  # mm : carte finie, et débord de couleur autour du bloc de cartes
+PAGE, NB_COLONNES, NB_RANGEES = (210, 297), 3, 4  # planche A4, en mm
+LARGEUR_TEXTE = 612  # px dans le gabarit (carte = 700 px = CARTE mm)
 CORPS_INFO, LARGEUR_INFO, LIGNES_INFO = 28, (360, 415), 3  # px : la phrase tient à gauche de la carte de France
 POLICES = {
     ("League Gothic", "400"): "LeagueGothic-400.woff",
@@ -120,7 +125,7 @@ def charger(chemin, cadrages):
     vues = {}
     for face, fenetre in FENETRES.items():
         vue = recadrer(img, fenetre, cadrages[face]["x"], cadrages[face]["y"], cadrages[face].get("zoom", 1))
-        dpi = vue.width * 25.4 / (fenetre[0] / 10)
+        dpi = vue.width * 25.4 / (fenetre[0] * CARTE / 700)
         if face == "recto" and dpi < 250:
             print(f"attention, {chemin.name} : {dpi:.0f} dpi une fois imprimée")
         tampon = io.BytesIO()
@@ -156,7 +161,7 @@ def champs(ligne, chemin, cadrages):
     massif = ", ".join(filter(None, ("" if memes else v["massif"], v["region"]))).replace("'", "’")
     return {
         **charger(chemin, cadrages),
-        "FOND": FOND, "ACCENT": ACCENT, "LIEU": LIEU,
+        "CARTE": CARTE, "FOND": FOND, "ACCENT": ACCENT, "LIEU": LIEU,
         "NOM": nom, "SOUS_TITRE": sous_titre or "",
         "TAILLE_NOM_RECTO": f"{taille_ajustee(nom, gothic, 92):.1f}",
         "TAILLE_NOM_VERSO": f"{taille_ajustee(nom, gothic, 72):.1f}",
@@ -170,12 +175,54 @@ def champs(ligne, chemin, cadrages):
     }
 
 
+def planches(cartes):
+    """Répartit les (recto, verso) en pages alternées recto, verso : [[(colonne, rangée, fichier)]].
+    Les colonnes du verso sont inversées : la feuille retournée sur son bord long, chaque verso est derrière son recto."""
+    n = NB_COLONNES * NB_RANGEES
+    for debut in range(0, len(cartes), n):
+        for face in (0, 1):
+            yield [(NB_COLONNES - 1 - i % NB_COLONNES if face else i % NB_COLONNES, i // NB_COLONNES, c[face])
+                   for i, c in enumerate(cartes[debut:debut + n])]
+
+
+def imprimer(cartes, sortie):
+    """PDF des planches A4. Les cartes, de même couleur au bord, se touchent : une seule coupe entre deux. La couleur
+    déborde autour du bloc pour que la découpe ne laisse pas de blanc ; les traits de coupe sont dans les marges."""
+    from playwright.sync_api import sync_playwright
+    x0, y0 = (PAGE[0] - NB_COLONNES * CARTE) / 2, (PAGE[1] - NB_RANGEES * CARTE) / 2
+    boite = '<div style="left:{:.3f}mm;top:{:.3f}mm;width:{}mm;height:{}mm;background:{}"></div>'.format
+    recul = FOND_PERDU + 5  # traits de 5 mm, au bord de la couleur
+    traits = "".join(boite(x0 + c * CARTE - .05, y, .1, 5, "#000")
+                     for c in range(NB_COLONNES + 1) for y in (y0 - recul, PAGE[1] - y0 + recul - 5))
+    traits += "".join(boite(x, y0 + r * CARTE - .05, 5, .1, "#000")
+                      for r in range(NB_RANGEES + 1) for x in (x0 - recul, PAGE[0] - x0 + recul - 5))
+    html = (f"<style>body {{ margin: 0 }} div, img {{ position: absolute }} img {{ width: {CARTE}mm }}"
+            f"section {{ position: relative; overflow: hidden; width: {PAGE[0]}mm; height: {PAGE[1]}mm }}"
+            "section + section { break-before: page }</style>")
+    for faces in planches(cartes):
+        html += "<section>" + traits
+        coins = [(x0 + c * CARTE, y0 + r * CARTE, f) for c, r, f in faces]
+        cote = CARTE + 2 * FOND_PERDU
+        html += "".join(boite(x - FOND_PERDU, y - FOND_PERDU, cote, cote, FOND) for x, y, _ in coins)
+        html += "".join(f'<img style="left:{x}mm;top:{y}mm" src="{f.resolve().as_uri()}">' for x, y, f in coins)
+        html += "</section>"
+    with tempfile.TemporaryDirectory() as d, sync_playwright() as p:
+        (Path(d) / "cartes.html").write_text(html, "utf-8")
+        navigateur = p.chromium.launch()
+        onglet = navigateur.new_page()
+        onglet.goto((Path(d) / "cartes.html").as_uri(), timeout=0)
+        onglet.pdf(path=sortie, width=f"{PAGE[0]}mm", height=f"{PAGE[1]}mm", print_background=True)
+        navigateur.close()
+    print(f"PDF : {sortie}")
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--csv", type=Path, default=ICI / "sommets_france.csv")
     p.add_argument("--images", type=Path, default=ICI / "images")
     p.add_argument("--gabarits", type=Path, default=ICI / "gabarits")
     p.add_argument("--sortie", type=Path, default=ICI / "cartes")
+    p.add_argument("--pdf", action="store_true", help="générer aussi le PDF à imprimer, cartes_a4.pdf (environ 1 min)")
     p.add_argument("--cadrages", type=Path, default=ICI / "cadrages.json",
                    help="centre de la photo par sommet et par face, en %%")
     p.add_argument("--texte", action="store_true", help="garder le texte éditable (polices à installer)")
@@ -197,7 +244,7 @@ def main():
         raise SystemExit(f"{a.cadrages.name} : zoom inférieur à 1 pour : {', '.join(zooms)}")
     a.sortie.mkdir(parents=True, exist_ok=True)
 
-    faites, sans_image = 0, []
+    cartes, sans_image = [], []
     for ligne in lignes:
         nom = ligne[COLONNES["nom"]]
         chemin = trouver_image(ligne, a.images)
@@ -206,15 +253,17 @@ def main():
             continue
         valeurs = champs(ligne, chemin, cadrages[nom])
         difficile = (ligne.get(COLONNES["difficile"]) or "").strip().lower() in ("1", "true", "oui", "x")
-        for face, svg in gabarits.items():
+        cartes.append([a.sortie / f"{slug(nom)}_{face}.svg" for face in gabarits])
+        for fichier, svg in zip(cartes[-1], gabarits.values()):
             if not difficile:
-                svg = re.sub(r"\s*<g id=\"difficile\">.*?</g>", "", svg, flags=re.S)
+                svg = re.sub(r"\s*<g id=\"difficile\".*?</g>", "", svg, flags=re.S)
             svg = re.sub(r"\{\{(\w+)\}\}", lambda m: escape(str(valeurs[m[1]])), svg)
-            (a.sortie / f"{slug(nom)}_{face}.svg").write_text(svg if a.texte else vectoriser(svg), "utf-8")
-        faites += 1
-    print(f"{faites} sommets générés dans {a.sortie}")
+            fichier.write_text(svg if a.texte else vectoriser(svg), "utf-8")
+    print(f"{len(cartes)} sommets générés dans {a.sortie}")
     if sans_image:
         print(f"{len(sans_image)} sans image :\n  " + "\n  ".join(sans_image))
+    if a.pdf:
+        imprimer(cartes, ICI / "cartes_a4.pdf")
 
 
 if __name__ == "__main__":

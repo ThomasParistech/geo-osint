@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="70mm" height="70mm" viewBox="0 0 700 700">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="66mm" height="66mm" viewBox="0 0 700 700">
 <defs><clipPath id="photo"><path d="M24 46 A22 22 0 0 1 46 24 H654 A22 22 0 0 1 676 46 V676 H24Z"/></clipPath><clipPath id="carte"><rect width="700" height="700" rx="46"/></clipPath></defs>
 <g clip-path="url(#carte)">
 <rect width="700" height="700" fill="#1d3f8f"/>

@@ -1,7 +1,7 @@
 nom,massif_parent,massif,altitude,latitude,longitude,difficile,info
 Mont Blanc,Alpes du Nord,Mont-Blanc,4807,45.8327,6.8652,0,"Point culminant des Alpes, c’est aussi le plus haut sommet de l’Union européenne."
 Grandes Jorasses,Alpes du Nord,Mont-Blanc,4208,45.8682,6.9890,1,"Leur face nord, haute de 1 200 m, est l’une des plus grandes parois de granite des Alpes."
-Aiguille Verte,Alpes du Nord,Mont-Blanc,4122,45.9346,6.9700,1,"L’alpiniste Edward Whymper la gravit le premier en juin 1865, deux semaines avant le Cervin."
+Aiguille Verte,Alpes du Nord,Mont-Blanc,4122,45.9346,6.9700,1,"Voisine des célèbres Drus, elle fut gravie en 1865 par Edward Whymper, deux semaines avant le Cervin."
 Barre des Écrins,Alpes du Sud,Écrins,4101,44.9222,6.3595,0,"Avant l’annexion de la Savoie en 1860, c’était le plus haut sommet de France."
 La Meije,Alpes du Sud,Écrins,3983,45.0048,6.3084,0,"Parmi les grands sommets des Alpes, elle fut l’un des derniers à être conquis, en 1877."
 Grande Casse,Alpes du Nord,Vanoise,3855,45.4051,6.8276,0,"Point culminant de la Vanoise, c’est aussi le toit de la Savoie."
@@ -49,7 +49,7 @@ La Tournette,Alpes du Nord,Bornes,2350,45.8271,6.2861,0,"Sa vue plonge sur le la
 Grand Veymont,Alpes du Nord,Vercors,2341,44.8697,5.5266,1,"Il domine les Hauts-Plateaux du Vercors, la plus vaste réserve naturelle terrestre de métropole."
 Dent d’Oche,Alpes du Nord,Chablais,2221,46.3530,6.7313,1,Elle domine le Léman : c’est le sommet de plus de 2 000 m le plus au nord de France.
 Pointe d’Arcalod,Alpes du Nord,Bauges,2217,45.6817,6.2281,1,Elle domine une réserve créée dès 1913 pour enrayer le déclin des chamois.
-Monte Incudine,Corse,,2134,41.8495,9.2074,0,Son nom signifie « l’enclume ». C’est le dernier grand sommet de la chaîne corse vers le sud.
+Monte Incudine,Corse,,2134,41.8495,9.2074,1,Son nom signifie « l’enclume ». C’est le dernier grand sommet de la chaîne corse vers le sud.
 Mont Aiguille,Alpes du Nord,Vercors,2087,44.8418,5.5522,0,"En 1492, le roi Charles VIII le fit escalader avec des échelles, un exploit inouï pour l’époque."
 Chamechaude,Alpes du Nord,Chartreuse,2082,45.2877,5.7882,1,Son nom vient du vieux français « chame chauve » : un alpage au sommet rocheux et dénudé.
 Dôme du Glandasse,Alpes du Nord,Vercors,2041,44.7372,5.4701,1,"Au-dessus de la ville de Die, il coiffe un vaste plateau bosselé à l’extrémité sud du Vercors."
@@ -66,19 +66,19 @@ Mont Aigoual,Massif central,Cévennes,1565,44.1216,3.5814,0,L’observatoire mé
 Mont Gerbier de Jonc,Massif central,Mézenc,1551,44.8439,4.2199,0,"La Loire, plus long fleuve de France, prend sa source à ses pieds."
 Grand Colombier,Jura,,1534,45.9012,5.7609,0,"Il domine le Rhône, le lac du Bourget et tout le Bugey, région du sud du Jura."
 Puy de Dôme,Massif central,Chaîne des Puys,1465,45.7726,2.9644,0,Ce jeune volcan d’environ 11 000 ans portait à l’époque romaine un temple dédié à Mercure.
-Mont d’Or,Jura,,1463,46.7275,6.3569,1,"Un célèbre fromage porte le nom de ce sommet, le plus haut du département du Doubs."
+Mont d’Or,Jura,,1463,46.7275,6.3569,0,"Un célèbre fromage porte le nom de ce sommet, le plus haut du département du Doubs."
 Crêt de la Perdrix,Massif central,Pilat,1432,45.3825,4.5728,1,"Des « chirats », des amas de roches brisées par le gel, entourent le point culminant du Pilat."
 Grand Ballon,Vosges,,1424,47.9008,7.0984,0,"Le radar blanc qui coiffe ce sommet, le plus haut des Vosges, sert au trafic aérien."
-Dent du Chat,Jura,,1390,45.6750,5.8333,1,"Selon la légende, un terrifiant chat géant du lac du Bourget fut vaincu par deux chevaliers. Voici sa canine."
+Dent du Chat,Jura,,1390,45.6750,5.8333,0,"Selon la légende, un terrifiant chat géant du lac du Bourget fut vaincu par deux chevaliers. Voici sa canine."
 Grand Piton,Jura,Mont Salève,1379,46.0942,6.1402,0,"C’est le point culminant du Salève, surnommé le « balcon de Genève » mais entièrement français."
 Hohneck,Vosges,,1363,48.0376,7.0163,1,"Troisième sommet des Vosges, il a un versant alsacien si raide qu’il connaît des avalanches."
 Ballon d’Alsace,Vosges,,1247,47.8224,6.8452,0,"De 1871 à 1918, la frontière entre la France et l’Allemagne longeait son sommet."
 Pic de Bugarach,Pyrénées orientales,Corbières,1230,42.8638,2.3791,0,C’est une montagne à l’envers : des roches anciennes y ont glissé par-dessus de plus récentes.
 Pic de Nore,Massif central,Montagne Noire,1211,43.4244,2.4626,1,"Très exposé au vent et coiffé d’une antenne de 102 m, il est surnommé le « petit Ventoux »."
-Pog de Montségur,Pyrénées centrales,,1207,42.8756,1.8325,0,La forteresse cathare y tomba en mars 1244 après dix mois de siège. Les ruines actuelles datent d’après.
+Pog de Montségur,Pyrénées centrales,,1207,42.8756,1.8325,1,La forteresse cathare y tomba en mars 1244 après dix mois de siège. Les ruines actuelles datent d’après.
 Signal des Béguines,Provence,Sainte-Baume,1148,43.3378,5.8012,1,"Selon la légende, sainte Marie Madeleine vécut 30 ans dans une grotte de ce massif."
 Mourre Nègre,Provence,Luberon,1125,43.8154,5.4672,1,Son nom provençal signifie « museau noir ». C’est le point culminant du Luberon.
-Donon,Vosges,,1008,48.5126,7.1645,0,"Mercure y était vénéré à l’époque romaine. Le petit temple du sommet, lui, date de 1869."
+Donon,Vosges,,1008,48.5126,7.1645,1,"Mercure y était vénéré à l’époque romaine. Le petit temple du sommet, lui, date de 1869."
 Mont Bessou,Massif central,Plateau de Millevaches,977,45.5703,2.1231,1,"Sur ce toit du Limousin, la pointe d’une tour panoramique dépasse les 1 000 m d’altitude."
 Croix de Provence,Provence,Sainte-Victoire,946,43.5309,5.5800,0,"Dressée en 1875, elle coiffe la montagne que Cézanne a peinte plus de 60 fois."
 La Rhune,Pyrénées occidentales,Pays basque,900,43.3090,-1.6355,0,Un petit train à crémaillère grimpe depuis 1924 jusqu’à ce sommet à la frontière espagnole.
@@ -89,6 +89,6 @@ Mont Vinaigre,Provence,Esterel,614,43.5022,6.8218,0,"Selon la légende, une grot
 Mont Faron,Provence,Monts toulonnais,584,43.1497,5.9511,0,"Au-dessus de Toulon, il abrite un mémorial du débarquement de Provence d’août 1944."
 Croix-Scaille,Ardennes,,504,49.9508,4.8456,1,"À deux pas, côté belge, une tour de 234 marches domine l’immense forêt ardennaise."
 Roche de Solutré,Massif central,Monts du Mâconnais,493,46.2986,4.7181,0,Le président Mitterrand y montait chaque année. Au pied de la roche s’étend un grand site préhistorique.
-Mont des Avaloirs,Massif armoricain,Alpes mancelles,416,48.4506,-0.1444,1,"Plus haut que tous les sommets de Bretagne, il domine l’ensemble du Massif armoricain."
+Mont des Avaloirs,Massif armoricain,Alpes mancelles,416,48.4506,-0.1444,0,"Plus haut que tous les sommets de Bretagne, il domine l’ensemble du Massif armoricain."
 Roc’h Ruz,Massif armoricain,Monts d’Arrée,385,48.4164,-3.8803,0,"Toit de la Bretagne, il porte un nom breton qui signifie « roc rouge »."
 Mont Cassel,Flandre,,177,50.8017,2.4841,0,"Un village occupe son sommet : Cassel, élu « village préféré des Français » en 2018."
