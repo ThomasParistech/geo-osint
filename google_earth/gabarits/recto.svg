@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="70mm" height="70mm" viewBox="0 0 700 700">
+<defs><clipPath id="photo"><path d="M24 46 A22 22 0 0 1 46 24 H654 A22 22 0 0 1 676 46 V676 H24Z"/></clipPath><clipPath id="carte"><rect width="700" height="700" rx="46"/></clipPath></defs>
+<g clip-path="url(#carte)">
+<rect width="700" height="700" fill="{{FOND}}"/>
+<image clip-path="url(#photo)" x="24" y="24" width="652" height="552" preserveAspectRatio="xMidYMid slice" xlink:href="{{PHOTO_RECTO}}"/>
+<g transform="translate(0 {{DECALAGE}})">
+<g transform="translate(0 531.6)"><path d="M0 18 C180 -10 420 34 700 6 V34 H0Z" fill="{{FOND}}"/></g>
+<rect x="0" y="564.6" width="700" height="180" fill="{{FOND}}"/>
+<text x="44" y="650.1" font-family="League Gothic" font-weight="400" font-size="{{TAILLE_NOM_RECTO}}" fill="#ffffff">{{NOM}}</text>
+</g>
+<text x="44" y="660" font-family="Barlow Semi Condensed" font-weight="500" font-size="32" fill="#ffffff">{{SOUS_TITRE}}</text>
+</g>
+</svg>

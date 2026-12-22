@@ -30,7 +30,7 @@ def save_satellite_screenshots(result: overpy.Result, output_folder: str) -> Non
         page = browser.new_page(viewport={"width": 1200, "height": 1200})
 
         # Go to Google Maps once to accept cookies
-        page.goto("https://www.google.com/maps")
+        page.goto("https://www.google.com/maps", wait_until="domcontentloaded")
         time.sleep(2)
         try:
             # Wait up to 5 seconds for any consent button
@@ -46,26 +46,27 @@ def save_satellite_screenshots(result: overpy.Result, output_folder: str) -> Non
 
         # Take screenshots
         n_points = len(centers_of_interest)
+        logger.info(f"Taking {n_points} screenshots into {folder_results}")
         for k, coi in enumerate(centers_of_interest):
-            page.goto(coi.gmaps_url)
+            # "load" never fires reliably on Google Maps: it keeps streaming tiles
+            page.goto(coi.gmaps_url, wait_until="domcontentloaded")
             time.sleep(2)  # wait for map tiles to load
             # Save screenshot
             safe_name = pathvalidate.sanitize_filename(coi.name).rstrip()
             image_name = f"{k:06d}_{safe_name}.png"
             page.screenshot(path=os.path.join(folder_results, image_name))
 
-            logger.info(f"{k:0{len(str(n_points))}d}/{n_points} {image_name}",
-                        "\t * " + coi.gmaps_url,
-                        "\t * " + coi.osm_url,
-                        sep="\n")
+            logger.info(f"{k:0{len(str(n_points))}d}/{n_points} {image_name}\n"
+                        f"\t * {coi.gmaps_url}\n"
+                        f"\t * {coi.osm_url}")
 
         browser.close()
 
 
 if __name__ == "__main__":
     result = query_inside_radius(query_elements=["way['amenity'='place_of_worship']"],
-                                 center_lat=45.562,
-                                 center_lon=8.057,
-                                 radius_km=8)
+                                 center_lat=45.7098440,
+                                 center_lon=6.5610220,
+                                 radius_km=5)
 
     save_satellite_screenshots(result, output_folder="data/outputs")

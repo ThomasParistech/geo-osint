@@ -1,6 +1,18 @@
 #!/usr/bin/python3
 """Overpass API Query."""
+import socket
+import urllib.request
+
+from geo_osint.centers_of_interest import CenterOfInterest
 import overpy
+
+# overpass-api.de answers 406 to urllib's default User-Agent
+_opener = urllib.request.build_opener()
+_opener.addheaders = [("User-Agent", "geo-osint/0.1 (https://github.com/ThomasRouch/geo-osint)")]
+urllib.request.install_opener(_opener)
+
+# overpy calls urlopen() without a timeout: a queued request would otherwise hang forever
+socket.setdefaulttimeout(120)
 
 
 def query_inside_radius(query_elements: list[str],
@@ -40,6 +52,20 @@ def query_inside_radius(query_elements: list[str],
         );
         (._;>;);
         out body;"""
-
-    api = overpy.Overpass()
+    api = overpy.Overpass(max_retry_count=3, retry_timeout=5)
     return api.query(query)
+
+
+if __name__ == "__main__":
+    # result = query_inside_radius(["nwr['highway'='stop']"],
+    #                              center_lat=48.866667,
+    #                              center_lon=2.333333,
+    #                              radius_km=10)
+    result = query_inside_radius(query_elements=["way['amenity'='place_of_worship']"],
+                                 center_lat=45.7098440,
+                                 center_lon=6.5610220,
+                                 radius_km=40)
+
+    cois = CenterOfInterest.from_overpass_result(result)
+    CenterOfInterest.print(cois)
+    CenterOfInterest.save_map(cois, "data/outputs/map.html")

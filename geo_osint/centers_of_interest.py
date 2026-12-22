@@ -1,7 +1,10 @@
 #!/usr/bin/python3
 """OpenStreetMap Centers of Interest."""
+import html
+import os
 from dataclasses import dataclass
 
+import folium
 import numpy as np
 import overpy
 from natsort import natsorted
@@ -71,6 +74,32 @@ class CenterOfInterest:
                     f"using a distance threshold of {dist_max_m} m.")
 
         return unique_centers_of_interest
+
+    @staticmethod
+    def save_map(centers_of_interest: list["CenterOfInterest"], html_path: str) -> None:
+        """Save an interactive folium map with one marker per center of interest."""
+        if not centers_of_interest:
+            logger.warning("No center of interest to map.")
+            return
+
+        # openstreetmap.org tiles are donated infrastructure for light browser use only, and CartoDB
+        # now requires an API key: Esri World Imagery is key-free and matches the satellite screenshots
+        folium_map = folium.Map(tiles="Esri.WorldImagery")
+        for k, coi in enumerate(centers_of_interest):
+            name = html.escape(coi.name)
+            folium.Marker(
+                location=(coi.lat, coi.lon),
+                tooltip=f"{k}: {name}",
+                popup=folium.Popup(f"<b>{name}</b><br>"
+                                   f'<a href="{coi.gmaps_url}" target="_blank">Google Maps (satellite)</a><br>'
+                                   f'<a href="{coi.osm_url}" target="_blank">OpenStreetMap</a>',
+                                   max_width=300),
+            ).add_to(folium_map)
+        folium_map.fit_bounds([(coi.lat, coi.lon) for coi in centers_of_interest])
+
+        os.makedirs(os.path.dirname(html_path) or ".", exist_ok=True)
+        folium_map.save(html_path)
+        logger.info(f"Saved map of {len(centers_of_interest)} centers of interest: {html_path}")
 
     @staticmethod
     def print(centers_of_interest: list["CenterOfInterest"]) -> None:

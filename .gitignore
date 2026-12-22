@@ -14,3 +14,4 @@ reports
 .coverage
 .env
 coverage-report.xml
+.venv
