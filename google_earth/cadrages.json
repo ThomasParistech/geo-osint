@@ -90,6 +90,6 @@
   "Croix-Scaille": {"recto": {"x": 52, "y": 50, "zoom": 1.1}, "verso": {"x": 50, "y": 50}},
   "Roche de Solutré": {"recto": {"x": 45, "y": 56, "zoom": 1.4}, "verso": {"x": 46, "y": 57, "zoom": 1.4}},
   "Mont des Avaloirs": {"recto": {"x": 44, "y": 50}, "verso": {"x": 50, "y": 50}},
-  "Roc’h Trévézel": {"recto": {"x": 33, "y": 50}, "verso": {"x": 40, "y": 50}},
+  "Roc’h Ruz": {"recto": {"x": 52, "y": 58, "zoom": 1.25}, "verso": {"x": 52, "y": 60, "zoom": 1.15}},
   "Mont Cassel": {"recto": {"x": 48, "y": 48, "zoom": 1.2}, "verso": {"x": 50, "y": 46, "zoom": 1.1}}
 }

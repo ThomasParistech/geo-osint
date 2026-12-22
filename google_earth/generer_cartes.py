@@ -4,8 +4,9 @@
     pip install pillow fonttools
     python generer_cartes.py --csv sommets_france.csv --images images --sortie cartes
 """
-import argparse, base64, csv, io, json, random, re, unicodedata
+import argparse, base64, csv, io, json, re, unicodedata
 from html import escape, unescape
+from itertools import combinations
 from pathlib import Path
 
 from fontTools.misc.transform import Identity
@@ -21,22 +22,15 @@ COLONNES = {
     "nom": "nom", "altitude": "altitude", "latitude": "latitude", "longitude": "longitude",
     "massif": "massif", "region": "massif_parent",
     "difficile": "difficile",  # 1 = marqueur losange
+    "info": "info",  # facultatif : une phrase au verso, sur LIGNES_INFO lignes au plus
     "image": "image",  # facultatif : à défaut, le nom en minuscules sans accents (mont-blanc.jpg)
 }
-# (fond du bandeau, accent) ; le texte est blanc
-PALETTE = [
-    ("#1d3f8f", "#a9c8ff"),  # bleu
-    ("#0b5d63", "#9fe3dc"),  # sarcelle
-    ("#1f6138", "#bfe59a"),  # vert
-    ("#5a2a6e", "#e6b8f0"),  # prune
-    ("#9a2350", "#ffc2d4"),  # framboise
-    ("#a33b1e", "#ffd0b0"),  # brique
-    ("#80560a", "#ffe09a"),  # ocre
-    ("#37434f", "#cfdbe6"),  # ardoise
-]
+# bandeau, massif et carte de France, coordonnées et point sur la carte ; le reste du texte est blanc
+FOND, ACCENT, LIEU = "#1d3f8f", "#a9c8ff", "#ffd34d"
 EXTENSIONS = (".jpg", ".jpeg", ".png", ".webp")
 FENETRES = {"recto": (652, 552), "verso": (652, 372)}  # zone photo de chaque face, en px du gabarit
 LARGEUR_TEXTE = 612  # px dans le gabarit (carte = 700 px = 70 mm)
+CORPS_INFO, LARGEUR_INFO, LIGNES_INFO = 28, (360, 415), 3  # px : la phrase tient à gauche de la carte de France
 POLICES = {
     ("League Gothic", "400"): "LeagueGothic-400.woff",
     ("Barlow Semi Condensed", "500"): "BarlowSemiCondensed-500.woff",
@@ -64,6 +58,26 @@ def taille_ajustee(texte, police, maxi, largeur=LARGEUR_TEXTE):
     return min(maxi, largeur / sum(a for _, a in glyphes(texte, police)))
 
 
+def justifier(texte, police, corps, largeur, maxi):
+    """Texte justifié sur maxi lignes au plus : [(ligne, écart à ajouter à chaque espace)], la dernière ligne restant
+    à gauche. Retient la coupe et la largeur (min, max) qui étirent le moins les espaces ;
+    les insécables ne sont ni coupées ni étirées."""
+    texte = re.sub(r" (?=[:;!?»])|(?<=«) |(?<=\d) (?=\d{3}\b|k?m\b)", "\u00a0", texte)
+    mots = texte.split(" ")
+    for n in range(1, maxi + 1):
+        coupes = []
+        for c in combinations(range(1, len(mots)), n - 1):
+            lignes = [mots[a:b] for a, b in zip((0, *c), (*c, len(mots)))]
+            longueurs = [corps * sum(a for _, a in glyphes(" ".join(l), police)) for l in lignes]
+            if max(longueurs) <= largeur[1] and all(len(l) > 1 for l in lignes[:-1]):
+                bloc = max(largeur[0], *longueurs)
+                ecarts = [(bloc - v) / (len(l) - 1) for v, l in zip(longueurs, lignes[:-1])] + [0]
+                coupes.append((max(ecarts), [(" ".join(l), e) for l, e in zip(lignes, ecarts)]))
+        if coupes:
+            return min(coupes)[1] + [("", 0)] * (maxi - n)
+    raise ValueError(f"info trop longue (plus de {maxi} lignes) : {texte!r}")
+
+
 def vectoriser(svg):
     """Remplace chaque <text> par son tracé : rendu identique partout, sans police à installer."""
     def tracer(m):
@@ -73,21 +87,12 @@ def vectoriser(svg):
         x, y, corps = float(att["x"]), float(att["y"]), float(att["font-size"])
         jeu, pen = police.getGlyphSet(), SVGPathPen(police.getGlyphSet(), ntos=lambda v: f"{v:.2f}")
         k = corps / police["head"].unitsPerEm
-        for nom, avance in glyphes(texte, police):
+        ecart = float(att.get("word-spacing", 0))
+        for c, (nom, avance) in zip(texte, glyphes(texte, police)):
             jeu[nom].draw(TransformPen(pen, Identity.translate(x, y).scale(k, -k)))
-            x += avance * corps
+            x += avance * corps + (ecart if c == " " else 0)
         return f'<path aria-label="{escape(texte)}" fill="{att["fill"]}" d="{pen.getCommands()}"/>'
     return re.sub(r"<text ([^>]*)>(.*?)</text>", tracer, svg, flags=re.S)
-
-
-def attribuer_couleurs(altitudes):
-    """{nom: altitude} -> {nom: couleurs}. Les 8 couleurs sont mélangées au sein de chaque groupe
-    de 8 altitudes voisines : la couleur ne dit donc rien de l'altitude. Tirage reproductible."""
-    alea, couleurs = random.Random(8), {}
-    noms = sorted(altitudes, key=lambda n: (altitudes[n], n))
-    for i in range(0, len(noms), len(PALETTE)):
-        couleurs.update(zip(noms[i:i + len(PALETTE)], alea.sample(PALETTE, len(PALETTE))))
-    return couleurs
 
 
 def position(lat, lon):
@@ -138,19 +143,20 @@ def coord(v, positif, negatif):
     return f"{abs(v):.2f}".replace(".", ",") + "° " + (positif if v >= 0 else negatif)
 
 
-def champs(ligne, chemin, couleurs, cadrages):
+def champs(ligne, chemin, cadrages):
     v = {k: (ligne.get(c) or "").strip() for k, c in COLONNES.items()}
     lat, lon = (float(v[k].replace(",", ".")) for k in ("latitude", "longitude"))
     # « Montagne Sainte-Victoire (Pic des Mouches) » -> nom + sous-titre
     nom, sous_titre = re.fullmatch(r"(.*?)(?:\s*\((.*)\))?", v["nom"].replace("'", "’")).groups()
-    fond, accent = couleurs
     x, y = position(lat, lon)
     gothic, demi = POLICES["League Gothic", "400"], POLICES["Barlow Semi Condensed", "600"]
     memes = v["massif"].casefold() == v["nom"].casefold()  # évite « Vignemale, Pyrénées » sous « Vignemale »
+    info = justifier(v["info"].replace("'", "’"), POLICES["Barlow Semi Condensed", "500"],
+                     CORPS_INFO, LARGEUR_INFO, LIGNES_INFO)
     massif = ", ".join(filter(None, ("" if memes else v["massif"], v["region"]))).replace("'", "’")
     return {
         **charger(chemin, cadrages),
-        "FOND": fond, "ACCENT": accent,
+        "FOND": FOND, "ACCENT": ACCENT, "LIEU": LIEU,
         "NOM": nom, "SOUS_TITRE": sous_titre or "",
         "TAILLE_NOM_RECTO": f"{taille_ajustee(nom, gothic, 92):.1f}",
         "TAILLE_NOM_VERSO": f"{taille_ajustee(nom, gothic, 72):.1f}",
@@ -158,6 +164,8 @@ def champs(ligne, chemin, couleurs, cadrages):
         "ALTITUDE": f"{round(float(v['altitude'].replace(',', '.'))):,} m".replace(",", " "),
         "MASSIF": massif, "TAILLE_MASSIF": f"{taille_ajustee(massif, demi, 32, 405):.1f}",
         "LATITUDE": coord(lat, "N", "S"), "LONGITUDE": coord(lon, "E", "W"),
+        **{f"INFO_{i}": t for i, (t, _) in enumerate(info, 1)}, "TAILLE_INFO": CORPS_INFO,
+        **{f"ECART_{i}": f"{e:.2f}" for i, (_, e) in enumerate(info, 1)},
         "CARTE_X": f"{x:.1f}", "CARTE_Y": f"{y:.1f}",
     }
 
@@ -189,8 +197,6 @@ def main():
         raise SystemExit(f"{a.cadrages.name} : zoom inférieur à 1 pour : {', '.join(zooms)}")
     a.sortie.mkdir(parents=True, exist_ok=True)
 
-    couleurs = attribuer_couleurs({
-        l[COLONNES["nom"]]: float(l[COLONNES["altitude"]].replace(",", ".")) for l in lignes})
     faites, sans_image = 0, []
     for ligne in lignes:
         nom = ligne[COLONNES["nom"]]
@@ -198,12 +204,12 @@ def main():
         if not chemin:
             sans_image.append(f"{nom} ({slug(nom)}.jpg)")
             continue
-        valeurs = champs(ligne, chemin, couleurs[nom], cadrages[nom])
+        valeurs = champs(ligne, chemin, cadrages[nom])
         difficile = (ligne.get(COLONNES["difficile"]) or "").strip().lower() in ("1", "true", "oui", "x")
         for face, svg in gabarits.items():
             if not difficile:
                 svg = re.sub(r"\s*<g id=\"difficile\">.*?</g>", "", svg, flags=re.S)
-            svg = re.sub(r"\{\{(\w+)\}\}", lambda m: escape(valeurs[m[1]]), svg)
+            svg = re.sub(r"\{\{(\w+)\}\}", lambda m: escape(str(valeurs[m[1]])), svg)
             (a.sortie / f"{slug(nom)}_{face}.svg").write_text(svg if a.texte else vectoriser(svg), "utf-8")
         faites += 1
     print(f"{faites} sommets générés dans {a.sortie}")
